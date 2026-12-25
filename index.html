@@ -3206,6 +3206,10 @@ async function show(){
  const c=q("#ab-pc");
  if(!tok){c.innerHTML='<input id="ab-pe" type="email" placeholder="E-mail"><input id="ab-pw" type="password" placeholder="Mot de passe"><button type="button" id="ab-pl">Se connecter</button><button type="button" id="ab-ps">Créer un compte</button><div class="ab-box"><strong>Paiement M-Pesa (Vodacom)</strong><br>Numéro : <b style="user-select:all">+243823169168</b><br>Nom : <b>Lukanso Ndongala Henrick</b><br>Envoyez en dollars (USD). Connectez-vous pour voir le prix et saisir l’ID de la transaction.</div>';
   const bl=q("#ab-pl"),bs=q("#ab-ps");
+  const pw=q("#ab-pw"),eye=el("button","👁 Afficher le mot de passe");eye.type="button";
+  eye.style.cssText="border:0;background:none;color:inherit;text-align:right;cursor:pointer";
+  eye.onclick=()=>{const v=pw.type=="password";pw.type=v?"text":"password";eye.textContent=v?"🙈 Masquer le mot de passe":"👁 Afficher le mot de passe"};
+  pw.after(eye);
   const fr=m=>/fetch|network|load failed/i.test(m)?"Connexion au serveur impossible. Vérifiez Internet et ouvrez l’application dans Chrome (pas dans un aperçu).":/invalid login/i.test(m)?"E-mail ou mot de passe incorrect. Pas encore de compte ? Touchez « Créer un compte ».":/not confirmed/i.test(m)?"E-mail non confirmé : ouvrez le message reçu (voir aussi les spams).":/already registered/i.test(m)?"Ce compte existe déjà : touchez « Se connecter ».":/rate limit|security purposes/i.test(m)?"Trop d’essais. Patientez puis réessayez.":/signups? (not allowed|.*disabled)/i.test(m)?"Les inscriptions sont désactivées sur le serveur.":m;
   const go=async(p,up)=>{const email=q("#ab-pe").value.trim(),password=q("#ab-pw").value;
    if(!/^\S+@\S+\.\S+$/.test(email))return say("Saisissez une adresse e-mail valide.");
