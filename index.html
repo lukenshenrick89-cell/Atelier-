@@ -3203,6 +3203,21 @@ const css=document.createElement("style");css.textContent="#ab-pc input,#ab-pc s
 const txt={confirme:"Paiement confirmé. Premium activé.",en_attente:"En attente du SMS M-Pesa. Vérifiez à nouveau dans un instant.",montant_insuffisant:"Montant insuffisant.",devise_incorrecte:"Devise incorrecte.",deja_utilise:"Transaction déjà utilisée.",numero_incorrect:"Ce numéro ne correspond pas au paiement.",invalide:"Identifiant invalide.",expire:"Demande expirée.",trop_de_tentatives:"Trop de tentatives. Réessayez demain."};
 const q=s=>d.querySelector(s),say=m=>q("#ab-pm").textContent=m;
 const el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
+async function envoyer(){
+ if(!adm())throw new Error("Connectez-vous d’abord à Atelier en administrateur.");
+ const [biz]=await api("/rest/v1/businesses?select=id&owner_id=eq."+JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub);
+ if(!biz)throw new Error("Aucun commerce trouvé pour ce compte.");
+ const B=biz.id,now=new Date().toISOString(),iso=x=>new Date(x||Date.now()).toISOString(),reel=a=>a.filter(x=>x.id>1e12);
+ const uu=async k=>{const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(B+":"+k)))].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`};
+ const rows=(a,k,f)=>Promise.all(a.map(async x=>({id:await uu(k+":"+x.id),business_id:B,changed_at:now,deleted:false,...await f(x)})));
+ const put=async(table,r)=>{for(let n=0;n<r.length;n+=200){const x=await fetch(URL_+"/rest/v1/"+table+"?on_conflict=id",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(r.slice(n,n+200))});if(!x.ok){const j=await x.json().catch(()=>({}));throw new Error(table+" : "+(j.message||x.status))}}return r.length};
+ const P=reel(stk);
+ const a=await put("customers",await rows(reel(cl),"cl",c=>({name:c.n,phone:c.t||null,address:c.a||null})));
+ const b=await put("products",await rows(P,"stk",p=>({name:p.n,barcode:p.b||null,unit:p.u||null,sale_price:+p.p||0,wholesale_price:+p.g||0,cost:+p.a||0,min_stock:+p.min||0,is_service:T_(p)=="s"})));
+ await put("stock_movements",await rows(P.filter(p=>T_(p)=="p"),"solde",async p=>({product_id:await uu("stk:"+p.id),qty:+p.q||0,reason:"solde appareil"})));
+ const v=await put("sales",[...await rows(reel(tk),"tk",s=>({customer_id:null,customer_name:s.cli||null,items:s.L,total:+s.T||0,paid:+s.paid||0,currency:cur,occurred_at:iso(s.t),deleted:!!s.st&&s.st!="ok"})),...await rows(reel(sales),"sales",s=>({customer_id:null,customer_name:null,items:[{n:s.n,q:s.q,p:s.m,a:s.cg}],total:(+s.m||0),paid:(+s.m||0),currency:cur,occurred_at:iso(s.t),deleted:false}))]);
+ const d=await put("expenses",await rows(reel(ex),"ex",e=>({label:e.l,amount:+e.m||0,currency:cur,occurred_at:iso(e.t)})));
+ return `Envoyé : ${a} clients, ${b} produits, ${v} ventes, ${d} dépenses.`}
 async function show(){
  d.innerHTML='<button type="button" id="ab-px" aria-label="Fermer" style="display:block;margin-left:auto;width:44px;border:0;background:none;color:#d32f2f;font-size:26px;font-weight:700;cursor:pointer">✕</button><h3>Atelier Premium</h3><div id="ab-pc"></div><p id="ab-pm" role="status"></p>';
  q("#ab-px").onclick=()=>d.close();if(!d.open)d.showModal();
@@ -3249,6 +3264,8 @@ async function show(){
   v.onclick=async()=>{if(!/^(\+?243|0)\d{9}$/.test(num.value.replace(/\s/g,"")))return say("Saisissez le numéro qui a envoyé l’argent.");if(!i.value.trim())return say("Saisissez l’identifiant de transaction.");v.disabled=true;say("Vérification en cours…");try{const r=await api("/rest/v1/rpc/submit_payment",{p_plan:+sel.value,p_tx:i.value});if(r=="confirme")await show();say(txt[r]||r)}catch(e){say(e.message)}v.disabled=false};
   c.append(lab("Formule",sel),lab("Moyen de paiement",mode),info,lab("Numéro qui a envoyé l’argent",num),lab("ID de la transaction",i),v,...h.map(x=>el("small",`${x.tx_id} : ${txt[x.status]||x.status}`)));up();
   c.querySelectorAll("small").forEach(e=>e.style.display="block");
+  const sy=el("button","Envoyer mes données en ligne");sy.type="button";c.append(sy);
+  sy.onclick=async()=>{sy.disabled=true;say("Envoi en cours…");try{say(await envoyer())}catch(e){say(e.message)}sy.disabled=false};
  }catch(e){if(!tok){await show()}say(e.message)}
 }
 b.onclick=show;
