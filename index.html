@@ -3249,7 +3249,7 @@ const ecrit=async(m,path,body,prefer)=>{await ensure();if(!tok)throw new Error("
  if(!r.ok){if(r.status==401)tok=null;const j=await r.json().catch(()=>({}));throw new Error(path.split("?")[0]+" : "+(j.message||r.status))}};
 let envoyes=0,enCours=false,encore=false,minut;
 const etat=t=>{window.atelierEtat=t;window.atelierPeindre&&window.atelierPeindre()};
-async function synchro(){if(!lire("atelier_rt",null))return;if(enCours){encore=true;return}enCours=true;
+async function synchro(){if(window.atelierSyncOff)return;if(!lire("atelier_rt",null))return;if(enCours){encore=true;return}enCours=true;
  try{await ensure();await envoyer(false);if(envoyes||/attente/.test(window.atelierEtat||"")){etat("Synchronisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));window.atelierRefresh&&window.atelierRefresh()}}
  catch(e){etat(navigator.onLine?"Synchronisation en attente : "+e.message:"En attente de connexion internet")}
  enCours=false;if(encore){encore=false;synchro()}}
@@ -3359,6 +3359,7 @@ async function show(){
  }catch(e){if(!tok){await show()}say(e.message)}
 }
 b.onclick=show;
+window.atelierJeton=async()=>{try{await ensure()}catch(e){}return tok};
 window.atelierCloud=async from=>{await ensure();if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
  return{sales:await all("sales?select=items,total,currency,occurred_at"),expenses:await all("expenses?select=amount,currency,occurred_at")}};
 const iv=document.createElement("button");iv.type="button";iv.textContent="Inviter un ami";iv.style.cssText=b.style.cssText+";background:#fff";
@@ -3876,6 +3877,29 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-x]")
  if(a=="xlsx")return dl(xlsx([{...d,f:d.f}]),n+".xlsx");
  const B=await pdf(d);a=="share"?share(B,n+".pdf"):dl(B,n+".pdf")
  }catch(err){console.error(err);toast("Document impossible à créer")}});
+})();
+</script>
+<script>
+/* ===== Réglages à distance (annonces, maintenance, mise à jour, suspension) ===== */
+(()=>{const VERSION=2,U="https://qmrzvvrwltqdithmdybo.supabase.co",K="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM";let premier=true,sync=window.atelierSync;
+const lire=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+async function rpc(f,a){const t=window.atelierJeton?await window.atelierJeton():null;const r=await fetch(U+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:K,"Content-Type":"application/json",...(t&&{Authorization:"Bearer "+t})},body:JSON.stringify(a)});if(!r.ok)throw 0;const x=await r.text();return{t,j:x?JSON.parse(x):null}}
+function mur(texte,maj){let m=document.getElementById("sa-mur");if(!texte){m&&m.remove();return}if(!m){m=document.createElement("div");m.id="sa-mur";m.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#0A5C56;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center";document.body.append(m)}
+ m.textContent="";const p=document.createElement("p");p.textContent=texte;m.append(p);if(maj){const b=document.createElement("button");b.className="btn alt";b.textContent="Mettre à jour";b.onclick=()=>location.replace(location.pathname+"?v="+Date.now());m.append(b)}}
+function annonces(L){const vu=JSON.parse(lire("atelier_vu")||"[]"),a=L.find(x=>!vu.includes(x.id));if(!a||document.getElementById("sa-an"))return;const d=document.createElement("dialog");d.id="sa-an";const h=document.createElement("h3"),p=document.createElement("p"),b=document.createElement("button");h.textContent=a.title;p.textContent=a.body;b.className="btn";b.textContent="OK";b.onclick=()=>{ecrire("atelier_vu",JSON.stringify([...vu,a.id]));d.remove()};d.append(h,p,b);document.body.append(d);d.showModal()}
+const css=document.createElement("style");document.head.append(css);
+const susp="Ce compte est suspendu. Contactez l’assistance Atelier.";
+async function voir(){try{const{t,j}=await rpc("sa_client",{p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone,p_version:VERSION,p_new:premier});if(t)premier=false;
+ if(t)ecrire("atelier_susp",j.suspended?"1":"");
+ mur(j.suspended?susp:j.min_version>VERSION?"Une mise à jour d’Atelier est obligatoire.":j.maintenance?(j.message||"Atelier est en maintenance. Revenez bientôt."):"",!j.suspended&&j.min_version>VERSION);
+ const off=j.flags||{};css.textContent=(off.ia===false?"#aifab{display:none!important}":"")+(off.export===false?"[data-x^=rec],[data-x^=fac],[data-x^=dev],[data-x^=rap],[data-x^=old]{display:none!important}":"");
+ window.atelierSync=off.sync===false?()=>{}:sync;window.atelierSyncOff=off.sync===false;annonces(j.annonces)}catch(e){}}
+let n=0;const err=m=>{if(n++<3)rpc("sa_erreur",{p_message:String(m),p_version:VERSION}).catch(()=>{})};
+addEventListener("error",e=>err(e.message+" (ligne "+e.lineno+")"));addEventListener("unhandledrejection",e=>err(e.reason&&e.reason.message||e.reason));
+if(lire("atelier_susp"))mur(susp);
+setTimeout(voir,2500);setInterval(voir,60000);addEventListener("online",voir);
+/* lien de réinitialisation du mot de passe */
+const h=new URLSearchParams(location.hash.slice(1));if(h.get("type")=="recovery"){const t=h.get("access_token");history.replaceState(null,"",location.pathname);const p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)fetch(U+"/auth/v1/user",{method:"PUT",headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({password:p})}).then(r=>alert(r.ok?"Mot de passe modifié.":"Échec de la modification."));else alert("Mot de passe non modifié.")}
 })();
 </script>
 </body>

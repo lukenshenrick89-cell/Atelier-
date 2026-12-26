@@ -1,0 +1,55 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Atelier — Super Admin</title>
+<style>
+:root{--b:#0A5C56;--bg:#F2F7F6;--c:#fff;--t:#0E2422;--m:#5B716E;--l:#D5E5E2;--y:#FFC83D}
+@media(prefers-color-scheme:dark){:root{--bg:#081615;--c:#0F2422;--t:#E6F4F2;--m:#93ADAA;--l:#21403C;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--t)}
+#app{display:flex;min-height:100vh}nav{background:var(--b);color:#fff;width:210px;padding:16px;border-right:3px solid var(--y)}nav img{width:56px;border-radius:12px}
+nav button{display:block;width:100%;text-align:left;background:none;color:#fff;border:0;padding:11px;border-radius:8px}nav button.on{background:#ffffff2b}
+main{flex:1;padding:16px;min-width:0}.card{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:12px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.k b{font-size:26px;display:block}small{color:var(--m)}
+input,textarea,select,button{font:inherit;padding:9px 12px;border-radius:9px;border:1px solid var(--l);background:var(--c);color:var(--t);margin:3px}input,textarea{width:100%}input[type=checkbox]{width:auto}
+button{cursor:pointer}.p{background:var(--b);color:#fff}.x{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;border-bottom:1px solid var(--l);text-align:left;white-space:nowrap}
+.bar{height:10px;background:var(--b);border-radius:5px;min-width:2px}.login{max-width:360px;margin:40px auto;padding:16px;text-align:center}
+@media(max-width:700px){#app{display:block}nav{width:auto;display:flex;overflow-x:auto;gap:4px;padding:8px;border-right:0;border-bottom:3px solid var(--y)}nav button{width:auto;white-space:nowrap}nav img{width:40px;height:40px}}
+</style><body><div id="root"></div><script>
+const U="https://qmrzvvrwltqdithmdybo.supabase.co",K="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM",R=document.getElementById("root");
+let tok="",page="Tableau de bord",users=[],q="",timer;
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),$=i=>document.getElementById(i),d=t=>t?new Date(t).toLocaleString("fr-FR"):"—";
+async function api(p,b,m){const r=await fetch(U+p,{method:m||(b?"POST":"GET"),headers:{apikey:K,"Content-Type":"application/json",...(tok&&{Authorization:"Bearer "+tok})},body:b&&JSON.stringify(b)});const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok){if(r.status==401){tok="";login("Session expirée, reconnectez-vous.")}throw new Error(j?.message||j?.msg||j?.error_description||r.status)}return j}
+const rpc=(f,a={})=>api("/rest/v1/rpc/"+f,a);
+const box=h=>R.innerHTML=`<div class="login"><img src="logo-192.png" alt="Logo Atelier" width="96"><h2>Super Admin</h2><div class="card">${h}</div></div>`;
+function login(msg=""){clearInterval(timer);box(`<input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button class="p" id="go">Continuer</button><p id="er">${e(msg)}</p>`);
+ $("go").onclick=async()=>{try{tok="";const s=await api("/auth/v1/token?grant_type=password",{email:$("em").value,password:$("pw").value});tok=s.access_token;await mfa(s.user)}catch(x){$("er").textContent=x.message}}}
+async function mfa(user){const F=user.factors||[];let f=F.find(x=>x.status=="verified"),qr="";
+ if(!f){for(const x of F)await api("/auth/v1/factors/"+x.id,null,"DELETE");f=await api("/auth/v1/factors",{factor_type:"totp",friendly_name:"Atelier admin"});qr=`<p>Scannez ce code avec Google Authenticator, ou saisissez la clé :</p><img width="180" style="background:#fff;padding:6px" src="${f.totp.qr_code.startsWith("data:")?f.totp.qr_code:"data:image/svg+xml;utf-8,"+encodeURIComponent(f.totp.qr_code)}"><p style="word-break:break-all">${e(f.totp.secret)}</p>`}
+ box(`${qr}<input id="co" inputmode="numeric" placeholder="Code à 6 chiffres"><button class="p" id="ok">Vérifier</button><p id="er"></p>`);
+ $("ok").onclick=async()=>{try{const c=await api(`/auth/v1/factors/${f.id}/challenge`,{});const s=await api(`/auth/v1/factors/${f.id}/verify`,{challenge_id:c.id,code:$("co").value.trim()});tok=s.access_token;
+  await rpc("sa_stats");show();timer=setInterval(()=>page=="Tableau de bord"&&show(),30000)}catch(x){$("er").textContent=x.message}}}
+const PAYS={"Africa/Kinshasa":"RD Congo","Africa/Lubumbashi":"RD Congo","Africa/Kampala":"Ouganda","Africa/Dar_es_Salaam":"Tanzanie","Africa/Nairobi":"Kenya","Africa/Kigali":"Rwanda","Africa/Bujumbura":"Burundi","Africa/Brazzaville":"Congo","Africa/Luanda":"Angola","Africa/Lusaka":"Zambie","Africa/Johannesburg":"Afrique du Sud","Europe/Paris":"France","Europe/Brussels":"Belgique"};
+const table=(h,r)=>`<div class="card x"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")||"<tr><td>Aucune donnée</td></tr>"}</table></div>`;
+const bars=(t,L)=>{const m=Math.max(1,...L.map(x=>x[1]));return `<div class="card"><h3>${t}</h3>${L.map(([l,n])=>`<small>${e(l)} : ${n}</small><div class="bar" style="width:${n/m*100}%"></div>`).join("")}</div>`};
+const btn=(a,l,i="")=>`<button data-a="${a}" data-i="${i}">${l}</button>`;
+async function show(){let h="";try{
+ if(page=="Tableau de bord"){const s=await rpc("sa_stats"),P={};s.pays.forEach(x=>{const n=PAYS[x.tz]||x.tz;P[n]=(P[n]||0)+x.n});
+  h=`<div class="k">${[["Inscrits",s.total],["Actifs (30 j)",s.actifs],["Inactifs",s.total-s.actifs],["Suspendus",s.suspendus],["Connexions",s.connexions]].map(([l,n])=>`<div class="card"><small>${l}</small><b>${n}</b></div>`).join("")}</div>${bars("Inscriptions (14 jours)",s.jours.map(x=>[x.jour,x.inscrits]))}${bars("Connexions (14 jours)",s.jours.map(x=>[x.jour,x.connexions]))}${bars("Pays (estimés par le fuseau horaire)",Object.entries(P))}<div class="card"><small>Abonnements et revenus : phase 2.</small></div>`}
+ else if(page=="Utilisateurs"){users=await rpc("sa_liste",{p_q:q});h=`<input id="q" placeholder="Rechercher un e-mail, puis Entrée" value="${e(q)}">`+table(["E-mail","Pays","Inscription","Dernière activité","État","Actions"],users.map(u=>{const b=u.banned_until&&new Date(u.banned_until)>new Date;return[e(u.email),e(PAYS[u.tz]||u.tz||"—"),d(u.created_at),d(u.last_seen||u.last_sign_in_at),b?"Bloqué":u.suspended?"Suspendu":"Actif",btn("hist","Historique",u.id)+btn(u.suspended?"reactiver":"suspendre",u.suspended?"Réactiver":"Suspendre",u.id)+btn(b?"debloquer":"bloquer",b?"Débloquer":"Bloquer",u.id)+btn("reinitialiser","Réinitialiser l’accès",u.id)+btn("notifier","Notifier",u.id)]}))+`<div id="hi"></div>`}
+ else{const L=await rpc("sa_listes"),c=L.config;
+  if(page=="Contrôle")h=`<div class="card"><h3>Application</h3><label><input type="checkbox" id="mt" ${c.maintenance?"checked":""}> Mode maintenance</label><input id="msg" placeholder="Message de maintenance" value="${e(c.message)}"><small>Version minimale obligatoire (version actuelle : 2 ; 0 = aucune)</small><input id="mv" type="number" value="${c.min_version}"><br>${[["ia","Assistant IA"],["export","Exports et partage"],["sync","Synchronisation"]].map(([k,l])=>`<label><input type="checkbox" id="f_${k}" ${c.flags[k]!==false?"checked":""}> ${l}</label> `).join("")}<br><button class="p" data-a="regler">Appliquer</button></div><div class="card"><h3>Annonce à tous</h3><input id="at" placeholder="Titre"><textarea id="ab" placeholder="Message"></textarea><button class="p" data-a="annoncer">Publier</button></div>`+table(["Annonce","Destinataire",""],L.annonces.map(a=>[e(a.title),a.target?"Un utilisateur":"Tous",btn("retirer","Retirer",a.id)]));
+  else if(page=="Erreurs")h=table(["Date","Utilisateur","Version","Erreur"],L.erreurs.map(x=>[d(x.at),e(x.email),x.version,e(x.message)]));
+  else h=table(["Date","Action","Cible"],L.journal.map(x=>[d(x.at),e(x.action),e(x.target)]))}
+ }catch(x){if(!tok)return;h=`<div class="card">${e(x.message)}</div>`}
+ R.innerHTML=`<div id="app"><nav><img src="logo-192.png" alt="Logo Atelier">${["Tableau de bord","Utilisateurs","Contrôle","Erreurs","Journal"].map(p=>`<button class="${p==page?"on":""}" data-p="${p}">${p}</button>`).join("")}<button data-a="sortir">Déconnexion</button></nav><main><h2>${page}</h2>${h}</main></div>`;
+ if($("q"))$("q").onchange=x=>{q=x.target.value;show()}}
+R.addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.p){page=b.dataset.p;return show()}const a=b.dataset.a,i=b.dataset.i;if(!a)return;
+ try{if(a=="sortir"){await api("/auth/v1/logout",{});tok="";return login()}
+ if(a=="hist"){const h=await rpc("sa_historique",{p_user:i});$("hi").innerHTML=table(["Date","Activité"],h.map(x=>[d(x.at),e(x.kind)]));return}
+ if(a=="notifier"){const t=prompt("Message à cet utilisateur");if(!t)return;await rpc("sa_annoncer",{p_title:"Message d’Atelier",p_body:t,p_target:i})}
+ else if(a=="annoncer"){if(!$("at").value||!$("ab").value)return alert("Titre et message obligatoires");await rpc("sa_annoncer",{p_title:$("at").value,p_body:$("ab").value})}
+ else if(a=="retirer")await rpc("sa_retirer",{p_id:+i});
+ else{if(!confirm("Confirmer cette action ?"))return;
+  if(a=="regler")await rpc("sa_regler",{p_maintenance:$("mt").checked,p_message:$("msg").value,p_min:+$("mv").value,p_flags:{ia:$("f_ia").checked,export:$("f_export").checked,sync:$("f_sync").checked}});
+  else if(a=="suspendre"||a=="reactiver")await rpc("sa_suspendre",{p_user:i,p_on:a=="suspendre"});
+  else await api("/functions/v1/super_admin",{action:a,user_id:i})}
+ alert("Fait");show()}catch(x){alert(x.message)}});
+login();
+</script>
