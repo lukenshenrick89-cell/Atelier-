@@ -3902,5 +3902,9 @@ setTimeout(voir,2500);setInterval(voir,60000);addEventListener("online",voir);
 const h=new URLSearchParams(location.hash.slice(1));if(h.get("type")=="recovery"){const t=h.get("access_token");history.replaceState(null,"",location.pathname);const p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)fetch(U+"/auth/v1/user",{method:"PUT",headers:{apikey:K,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({password:p})}).then(r=>alert(r.ok?"Mot de passe modifié.":"Échec de la modification."));else alert("Mot de passe non modifié.")}
 })();
 </script>
+<script>
+/* Accès discret : 5 touches rapides sur le titre ouvrent la page Super Admin (protégée par mot de passe et code) */
+(()=>{let n=0,t=0;document.getElementById("hn").addEventListener("click",()=>{const m=Date.now();n=m-t<800?n+1:1;t=m;if(n>=5){n=0;location.href="admin.html"}})})();
+</script>
 </body>
 </html>
