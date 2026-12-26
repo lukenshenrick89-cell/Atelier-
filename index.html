@@ -327,13 +327,13 @@ return head+`<svg viewBox="0 0 200 200" role="img" aria-label="${esc(title)}"><g
 function donuts(){const d=donutData(per),all=Object.entries(d.by).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]),top=all.slice(0,5).map((x,i)=>[x[0],x[1],COL[i]]);
 if(all.length>5)top.push(["Autres",sum(all.slice(5).map(x=>x[1])),COL[5]]);
 const z=d.rev-d.dep;
-return `<p class="muted sm">${d.src}</p>`+donut("vd","Ventes et dépenses",[["Ventes",d.rev,COL[0]],["Dépenses",d.dep,"#F43F5E"]],"Total des mouvements",`<p class="sm" style="margin:10px 0 0;text-align:center"><span>Solde</span> : <b class="${z<0?"loss":"gain"}">${f(z)}</b></p>`)+donut("sv","Ventes par service",top,"Total des ventes")}
-const paint=()=>{const e=document.getElementById("donuts");if(e&&!lk){e.innerHTML=donuts();trd()}};
+return `<p class="muted sm">${d.src}${window.atelierEtat?" · "+esc(window.atelierEtat):""}</p>`+donut("vd","Ventes et dépenses",[["Ventes",d.rev,COL[0]],["Dépenses",d.dep,"#F43F5E"]],"Total des mouvements",`<p class="sm" style="margin:10px 0 0;text-align:center"><span>Solde</span> : <b class="${z<0?"loss":"gain"}">${f(z)}</b></p>`)+donut("sv","Ventes par service",top,"Total des ventes")}
+const paint=window.atelierPeindre=()=>{const e=document.getElementById("donuts");if(e&&!lk){e.innerHTML=donuts();trd()}};
 let busy=false;
 async function refresh(){if(busy||view!="home"||lk||document.hidden||!window.atelierCloud)return;busy=true;const p=per;
 try{const c=await window.atelierCloud(rng(p)),n=c&&{per:p,...c};if(JSON.stringify(n)!=JSON.stringify(cloud)){cloud=n;paint()}}catch(e){if(cloud){cloud=null;paint()}}
 busy=false;if(p!=per)refresh()}
-setInterval(refresh,15000);document.addEventListener("visibilitychange",refresh);window.addEventListener("online",refresh);
+window.atelierRefresh=refresh;setInterval(refresh,15000);document.addEventListener("visibilitychange",refresh);window.addEventListener("online",refresh);
 document.addEventListener("click",()=>setTimeout(refresh,50));
 function alerts(){const A=[],s=st(per),now=Date.now();
 stk.filter(p=>T_(p)=="p"&&p.q<1).forEach(p=>A.push(["loss",`${p.n} : stock épuisé`]));
@@ -480,7 +480,7 @@ const idb=(m,f)=>new Promise((ok,ko)=>{const r=indexedDB.open("atelier_k",1);r.o
 let DK=null;async function dkey(){if(DK)return DK;try{DK=await idb("readonly",s=>s.get("dk"));if(!DK){DK=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await idb("readwrite",s=>s.put(DK,"dk"))}}catch(e){DK=null}return DK}
 async function seal(t){const k=await dkey();if(!k)return JSON.stringify({plain:t});const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({iv:b64(iv),d:b64(new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(t))))})}
 async function unseal(t){const o=JSON.parse(t);if(o.d&&!o.iv)return t;if(o.plain)return o.plain;const k=await dkey();return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(o.iv)},k,ub(o.d)))}
-let ptm,qw=0;const persist=()=>{clearTimeout(ptm);ptm=setTimeout(async()=>{try{localStorage.setItem("atelier_data",await seal(JSON.stringify(snap())))}catch(e){if(!qw++)toast("Mémoire pleine : exportez une sauvegarde et réduisez les photos")}},300)};try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+let ptm,qw=0;const persist=()=>{clearTimeout(ptm);ptm=setTimeout(async()=>{try{localStorage.setItem("atelier_data",await seal(JSON.stringify(snap())));window.atelierSync&&window.atelierSync()}catch(e){if(!qw++)toast("Mémoire pleine : exportez une sauvegarde et réduisez les photos")}},300)};try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function pend(){const P=[];Object.entries(DS).forEach(([c,a])=>{if(c=="lg"||c=="dv")return;a.forEach(r=>{r.id??=uid();const k=c+":"+r.id,h=hs(r);if(SY.h[k]!==h)P.push({c,r,k,h})})});return P}
 function net(){const e=g("net");if(!e)return;const n=pv.su?pend().length:0,on=navigator.onLine;e.textContent=(on?"● En ligne":"○ Hors ligne")+(n?" · "+n+" à synchroniser":"");e.style.color=on?"var(--gain)":"var(--loss)"}
 async function sync(){if(!navigator.onLine)return toast("Pas de connexion : les données restent sur l’appareil");if(!pv.su)return toast("Indiquez l’adresse du serveur de synchronisation");const P=pend();try{const r=await fetch(pv.su,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device:"d1",co:pv.co||"",since:SY.last||0,ops:P.map(x=>({key:x.k,c:x.c,r:x.r}))})});if(!r.ok)throw 0;const j=await r.json();P.forEach(x=>SY.h[x.k]=x.h);(j.ops||[]).forEach(o=>{const a=DS[o.c];if(!a||o.c=="lg"||o.c=="dv"||!o.r||o.r.id==null)return;const i=a.findIndex(x=>x.id==o.r.id);i<0?a.push(o.r):a[i]=o.r;SY.h[o.c+":"+o.r.id]=hs(o.r)});SY.u=pv.su;SY.last=j.now||Date.now();svsy();LOGP("Synchronisation : "+P.length+" envoyé(s)");toast("Synchronisé")}catch(e){toast("Échec de la synchronisation, nouvel essai plus tard")}render()}
@@ -856,13 +856,13 @@ else if(a=="gl")lm="login";
 else if(a=="dcl")pv.dcl=i;
 else if(a=="dno")pv.dcl=null;
 else if(a=="del")ask={id:i,del:1};
-else if(a=="okdel"){if(!pinv){chk(g("pin").value,b);return}pinv=false;const t=tk.find(x=>x.id==ask.id);if(t){if(t.st=="ok"){if(t.paid>0)jn("out",t.paid,"Suppression du reçu n° "+pad(t.no),t.pm=="cash"?"cash":"mm");t.L.forEach(l=>{const q=stk.find(x=>x.id==l.id);if(q)mov(q,l.q,"retour","Reçu n° "+pad(t.no)+" supprimé")})}tk.splice(tk.indexOf(t),1);if(rc==t.id)rc=null;LOGP("Reçu supprimé");toast("Reçu supprimé")}ask=null}
+else if(a=="okdel"){if(!pinv){chk(g("pin").value,b);return}pinv=false;const t=tk.find(x=>x.id==ask.id);if(t){if(t.st=="ok"){if(t.paid>0)jn("out",t.paid,"Suppression du reçu n° "+pad(t.no),t.pm=="cash"?"cash":"mm");t.L.forEach(l=>{const q=stk.find(x=>x.id==l.id);if(q)mov(q,l.q,"retour","Reçu n° "+pad(t.no)+" supprimé")})}tk.splice(tk.indexOf(t),1);window.atelierDel&&atelierDel("tk",t.id);if(rc==t.id)rc=null;LOGP("Reçu supprimé");toast("Reçu supprimé")}ask=null}
 else if(a=="qrt")pv.qr=!pv.qr;
 else if(a=="lgx")pv.logo="";
 else if(a=="pdl")pv.pdl=i;
 else if(a=="pdn")pv.pdl=null;
-else if(a=="pdk"){const p=stk.find(x=>x.id==i);pv.pdl=null;if(p){const u=stk.filter(x=>T_(x)=="c"&&x.comps.some(c=>c.id==p.id));if(u.length)toast("Impossible : ce produit compose « "+u[0].n+" »");else{stk.splice(stk.indexOf(p),1);pv.cart=pv.cart.filter(l=>l.sid!=p.id);LOGP("Produit supprimé");toast("Produit supprimé")}}}
-else if(a=="dok"){const c=cl.find(x=>x.id==i);pv.dcl=null;if(c){if(cs(c).debt>0)toast("Impossible : ce client a encore une dette à régler");else{cl.splice(cl.indexOf(c),1);if(cx==i)cx=null;LOGP("Client supprimé");toast("Client supprimé")}}}
+else if(a=="pdk"){const p=stk.find(x=>x.id==i);pv.pdl=null;if(p){const u=stk.filter(x=>T_(x)=="c"&&x.comps.some(c=>c.id==p.id));if(u.length)toast("Impossible : ce produit compose « "+u[0].n+" »");else{stk.splice(stk.indexOf(p),1);window.atelierDel&&atelierDel("stk",p.id);pv.cart=pv.cart.filter(l=>l.sid!=p.id);LOGP("Produit supprimé");toast("Produit supprimé")}}}
+else if(a=="dok"){const c=cl.find(x=>x.id==i);pv.dcl=null;if(c){if(cs(c).debt>0)toast("Impossible : ce client a encore une dette à régler");else{cl.splice(cl.indexOf(c),1);window.atelierDel&&atelierDel("cl",c.id);if(cx==i)cx=null;LOGP("Client supprimé");toast("Client supprimé")}}}
 else if(a=="gf")lm="fg";
 else if(a=="pwf")pv.pwf=pv.pwf?0:1;
 else if(a=="gn")lm="new";
@@ -3233,6 +3233,28 @@ const api=async(path,body)=>{
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status==401)tok=null;throw new Error(j.msg||j.message||j.error_description||"Erreur serveur "+r.status)}
  return j};
+const lire=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const claims=()=>{try{return JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))}catch(e){return{}}};
+const garder=j=>{tok=j.access_token;ecrire("atelier_rt",j.refresh_token||null)};
+let renouv=null;
+const ensure=()=>{if(tok&&!(claims().exp*1000-Date.now()<120000))return Promise.resolve();
+ return renouv||(renouv=(async()=>{const rt=lire("atelier_rt",null);if(!rt)return;
+  const r=await fetch(URL_+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:rt})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok&&j.access_token)garder(j);else if(r.status==400||r.status==401){tok=null;ecrire("atelier_rt",null)}
+ })().finally(()=>renouv=null))};
+const ecrit=async(m,path,body,prefer)=>{await ensure();if(!tok)throw new Error("Connectez-vous à votre compte.");
+ const r=await fetch(URL_+"/rest/v1/"+path,{method:m,headers:{apikey:KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",Prefer:prefer},body:JSON.stringify(body)});
+ if(!r.ok){if(r.status==401)tok=null;const j=await r.json().catch(()=>({}));throw new Error(path.split("?")[0]+" : "+(j.message||r.status))}};
+let envoyes=0,enCours=false,encore=false,minut;
+const etat=t=>{window.atelierEtat=t;window.atelierPeindre&&window.atelierPeindre()};
+async function synchro(){if(!lire("atelier_rt",null))return;if(enCours){encore=true;return}enCours=true;
+ try{await ensure();await envoyer(false);if(envoyes||/attente/.test(window.atelierEtat||"")){etat("Synchronisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));window.atelierRefresh&&window.atelierRefresh()}}
+ catch(e){etat(navigator.onLine?"Synchronisation en attente : "+e.message:"En attente de connexion internet")}
+ enCours=false;if(encore){encore=false;synchro()}}
+window.atelierSync=()=>{clearTimeout(minut);minut=setTimeout(synchro,2000)};
+window.atelierDel=(k,id)=>{if(id>1e12){ecrire("atelier_del",[...lire("atelier_del",[]),[k,id]]);window.atelierSync()}};
+window.addEventListener("online",synchro);setInterval(synchro,30000);setTimeout(synchro,1500);
 const d=document.createElement("dialog");d.style.cssText="width:min(92vw,380px);border-radius:12px;padding:18px";
 const b=document.createElement("button");b.type="button";b.textContent="★ Premium";b.style.cssText="display:block;margin:10px auto 0;min-height:44px;padding:8px 24px;border:0;border-radius:22px;background:#e0a93b;color:#06302d;font:700 16px inherit;cursor:pointer";
 document.querySelector("header").append(b);document.body.append(d);
@@ -3244,21 +3266,27 @@ const css=document.createElement("style");css.textContent="#ab-pc input,#ab-pc s
 const txt={confirme:"Paiement confirmé. Premium activé.",en_attente:"En attente du SMS M-Pesa. Vérifiez à nouveau dans un instant.",montant_insuffisant:"Montant insuffisant.",devise_incorrecte:"Devise incorrecte.",deja_utilise:"Transaction déjà utilisée.",numero_incorrect:"Ce numéro ne correspond pas au paiement.",invalide:"Identifiant invalide.",expire:"Demande expirée.",trop_de_tentatives:"Trop de tentatives. Réessayez demain."};
 const q=s=>d.querySelector(s),say=m=>q("#ab-pm").textContent=m;
 const el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
-async function envoyer(){
- if(!adm())throw new Error("Connectez-vous d’abord à Atelier en administrateur.");
- const [biz]=await api("/rest/v1/businesses?select=id&owner_id=eq."+JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub);
- if(!biz)throw new Error("Aucun commerce trouvé pour ce compte.");
- const B=biz.id,now=new Date().toISOString(),iso=x=>new Date(x||Date.now()).toISOString(),reel=a=>a.filter(x=>x.id>1e12);
+async function envoyer(tout){
+ if(tout&&!adm())throw new Error("Connectez-vous d’abord à Atelier en administrateur.");
+ let B=lire("atelier_biz",null);
+ if(!B){await ensure();if(!tok)throw new Error("Connectez-vous à votre compte.");const [biz]=await api("/rest/v1/businesses?select=id&owner_id=eq."+claims().sub);if(!biz)throw new Error("Aucun commerce trouvé pour ce compte.");B=biz.id;ecrire("atelier_biz",B)}
+ const SK="atelier_sent_"+B,sent=lire(SK,{});let n=0;
+ const now=new Date().toISOString(),iso=x=>new Date(x||Date.now()).toISOString(),reel=a=>a.filter(x=>x.id>1e12);
  const uu=async k=>{const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(B+":"+k)))].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`};
  const rows=(a,k,f)=>Promise.all(a.map(async x=>({id:await uu(k+":"+x.id),business_id:B,changed_at:now,deleted:false,...await f(x)})));
- const put=async(table,r)=>{for(let n=0;n<r.length;n+=200){const x=await fetch(URL_+"/rest/v1/"+table+"?on_conflict=id",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(r.slice(n,n+200))});if(!x.ok){const j=await x.json().catch(()=>({}));throw new Error(table+" : "+(j.message||x.status))}}return r.length};
+ const put=async(table,r)=>{const M=[];for(const x of r){const old=sent[x.id];if("currency" in x&&old&&old[1])x.currency=old[1];const h=hs({...x,changed_at:0});if(tout||!old||old[0]!==h)M.push([x,h])}
+  for(let k=0;k<M.length;k+=200){const lot=M.slice(k,k+200);await ecrit("POST",table+"?on_conflict=id",lot.map(m=>m[0]),"resolution=merge-duplicates,return=minimal");lot.forEach(([x,h])=>sent[x.id]=[h,x.currency]);ecrire(SK,sent);n+=lot.length}
+  return r.length};
+ for(const q of lire("atelier_del",[])){const [k,id]=q,T={tk:[["sales","tk"]],cl:[["customers","cl"]],stk:[["products","stk"],["stock_movements","solde"]]}[k];
+  for(const [table,pre] of T){const u=await uu(pre+":"+id);await ecrit("PATCH",table+"?id=eq."+u,{deleted:true,changed_at:now},"return=minimal");delete sent[u]}
+  ecrire(SK,sent);ecrire("atelier_del",lire("atelier_del",[]).filter(y=>y[0]!==k||y[1]!==id));n++}
  const P=reel(stk);
  const a=await put("customers",await rows(reel(cl),"cl",c=>({name:c.n,phone:c.t||null,address:c.a||null})));
  const b=await put("products",await rows(P,"stk",p=>({name:p.n,barcode:p.b||null,unit:p.u||null,sale_price:+p.p||0,wholesale_price:+p.g||0,cost:+p.a||0,min_stock:+p.min||0,is_service:T_(p)=="s"})));
  await put("stock_movements",await rows(P.filter(p=>T_(p)=="p"),"solde",async p=>({product_id:await uu("stk:"+p.id),qty:+p.q||0,reason:"solde appareil"})));
  const v=await put("sales",[...await rows(reel(tk),"tk",s=>({customer_id:null,customer_name:s.cli||null,items:s.L,total:+s.T||0,paid:+s.paid||0,currency:cur,occurred_at:iso(s.t),deleted:!!s.st&&s.st!="ok"})),...await rows(reel(sales),"sales",s=>({customer_id:null,customer_name:null,items:[{n:s.n,q:s.q,p:s.m,a:s.cg}],total:(+s.m||0),paid:(+s.m||0),currency:cur,occurred_at:iso(s.t),deleted:false}))]);
  const d=await put("expenses",await rows(reel(ex),"ex",e=>({label:e.l,amount:+e.m||0,currency:cur,occurred_at:iso(e.t)})));
- return `Envoyé : ${a} clients, ${b} produits, ${v} ventes, ${d} dépenses.`}
+ envoyes=n;return `Envoyé : ${a} clients, ${b} produits, ${v} ventes, ${d} dépenses.`}
 const ia=document.createElement("dialog");let conv=null;
 ia.style.cssText="width:min(94vw,480px);height:85vh;padding:12px;border:2px solid #0A5C56;border-radius:16px;background:var(--surface);color:inherit";
 ia.innerHTML='<div style="display:flex;flex-direction:column;height:100%;gap:8px"><div style="display:flex;gap:6px;align-items:center"><strong style="flex:1">Assistant Atelier</strong><button type="button" class="btn alt" data-x="n">Nouvelle</button><button type="button" class="btn alt" data-x="h">Historique</button><button type="button" class="btn alt" data-x="f" aria-label="Fermer">✕</button></div><small>Version d’essai : n’écrivez aucune information confidentielle.</small><div data-x="l" style="flex:1;overflow:auto"></div><textarea data-x="q" rows="2" maxlength="1000" placeholder="Posez votre question"></textarea><button type="button" class="btn" data-x="s">Envoyer</button></div>';
@@ -3280,6 +3308,7 @@ async function show(){
  d.innerHTML='<button type="button" id="ab-px" aria-label="Fermer" style="display:block;margin-left:auto;width:44px;border:0;background:none;color:#d32f2f;font-size:26px;font-weight:700;cursor:pointer">✕</button><h3>Atelier Premium</h3><div id="ab-pc"></div><p id="ab-pm" role="status"></p>';
  q("#ab-px").onclick=()=>d.close();if(!d.open)d.showModal();
  const c=q("#ab-pc");
+ try{await ensure()}catch(e){}
  if(!tok){c.innerHTML='<input id="ab-pe" type="email" placeholder="E-mail"><input id="ab-pw" type="password" placeholder="Mot de passe"><button type="button" id="ab-pl">Se connecter</button><button type="button" id="ab-ps">Créer un compte</button><div class="ab-box"><strong>Paiement M-Pesa (Vodacom)</strong><br>Numéro : <b style="user-select:all">+243823169168</b><br>Nom : <b>Lukanso Ndongala Henrick</b><br>Envoyez en dollars (USD). Connectez-vous pour voir le prix et saisir l’ID de la transaction.</div>';
   const bl=q("#ab-pl"),bs=q("#ab-ps");
   const pw=q("#ab-pw"),eye=el("button","👁 Afficher le mot de passe");eye.type="button";
@@ -3292,7 +3321,7 @@ async function show(){
    if(password.length<6)return say("Le mot de passe doit avoir au moins 6 caractères.");
    bl.disabled=bs.disabled=true;say(up?"Création du compte…":"Connexion…");
    try{const j=await api(p,{email,password});
-    if(j.access_token){tok=j.access_token;return show()}
+    if(j.access_token){ecrire("atelier_biz",null);garder(j);window.atelierSync();return show()}
     say("Compte créé. Ouvrez l’e-mail de confirmation (voir les spams), puis touchez « Se connecter ». Si ce compte existait déjà, connectez-vous directement.")}
    catch(e){say(fr(e.message))}
    bl.disabled=bs.disabled=false};
@@ -3323,11 +3352,13 @@ async function show(){
   c.append(lab("Formule",sel),lab("Moyen de paiement",mode),info,lab("Numéro qui a envoyé l’argent",num),lab("ID de la transaction",i),v,...h.map(x=>el("small",`${x.tx_id} : ${txt[x.status]||x.status}`)));up();
   c.querySelectorAll("small").forEach(e=>e.style.display="block");
   const sy=el("button","Envoyer mes données en ligne");sy.type="button";c.append(sy);
-  sy.onclick=async()=>{sy.disabled=true;say("Envoi en cours…");try{say(await envoyer())}catch(e){say(e.message)}sy.disabled=false};
+  sy.onclick=async()=>{sy.disabled=true;say("Envoi en cours…");try{say(await envoyer(true))}catch(e){say(e.message)}sy.disabled=false};
+  const so=el("button","Déconnecter ce téléphone du cloud");so.type="button";c.append(so);
+  so.onclick=()=>{tok=null;ecrire("atelier_rt",null);ecrire("atelier_biz",null);etat("");show()};
  }catch(e){if(!tok){await show()}say(e.message)}
 }
 b.onclick=show;
-window.atelierCloud=async from=>{if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
+window.atelierCloud=async from=>{await ensure();if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
  return{sales:await all("sales?select=items,total,currency,occurred_at"),expenses:await all("expenses?select=amount,currency,occurred_at")}};
 const iv=document.createElement("button");iv.type="button";iv.textContent="Inviter un ami";iv.style.cssText=b.style.cssText+";background:#fff";
 document.querySelector("header").append(iv);
