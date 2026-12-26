@@ -3908,7 +3908,7 @@ const h=new URLSearchParams(location.hash.slice(1));if(h.get("type")=="recovery"
 </script>
 <script>
 /* ===== Répartition Gratuit / Premium (lecture seule de l'abonnement) ===== */
-(()=>{const U="https://qmrzvvrwltqdithmdybo.supabase.co",K="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM",IA_GRATUIT=3;
+(()=>{const U="https://qmrzvvrwltqdithmdybo.supabase.co",K="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM",IA_GRATUIT=10;
 const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 window.estPremium=()=>{const s=lire("atelier_premium");return!!(s&&!s.suspended&&(s.lifetime||new Date(s.expires_at)>new Date()))};
 window.atelierAbo=async()=>{try{const t=window.atelierJeton&&await atelierJeton();if(!t)return;const r=await fetch(U+"/rest/v1/subscriptions?select=*",{headers:{apikey:K,Authorization:"Bearer "+t}});if(!r.ok)return;const avant=estPremium(),[x]=await r.json();ecrire("atelier_premium",x||null);if(!avant&&estPremium()&&window.atelierSync)atelierSync()}catch(e){}};
