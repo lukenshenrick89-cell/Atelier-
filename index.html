@@ -3249,7 +3249,7 @@ const ecrit=async(m,path,body,prefer)=>{await ensure();if(!tok)throw new Error("
  if(!r.ok){if(r.status==401)tok=null;const j=await r.json().catch(()=>({}));throw new Error(path.split("?")[0]+" : "+(j.message||r.status))}};
 let envoyes=0,enCours=false,encore=false,minut;
 const etat=t=>{window.atelierEtat=t;window.atelierPeindre&&window.atelierPeindre()};
-async function synchro(){if(window.atelierSyncOff)return;if(!lire("atelier_rt",null))return;if(enCours){encore=true;return}enCours=true;
+async function synchro(){if(window.atelierSyncOff)return;if(window.estPremium&&!estPremium()){if(lire("atelier_rt",null))etat("Synchronisation réservée au Premium");return}if(!lire("atelier_rt",null))return;if(enCours){encore=true;return}enCours=true;
  try{await ensure();await envoyer(false);if(envoyes||/attente/.test(window.atelierEtat||"")){etat("Synchronisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));window.atelierRefresh&&window.atelierRefresh()}}
  catch(e){etat(navigator.onLine?"Synchronisation en attente : "+e.message:"En attente de connexion internet")}
  enCours=false;if(encore){encore=false;synchro()}}
@@ -3267,7 +3267,7 @@ const css=document.createElement("style");css.textContent="#ab-pc input,#ab-pc s
 const txt={confirme:"Paiement confirmé. Premium activé.",en_attente:"En attente du SMS M-Pesa. Vérifiez à nouveau dans un instant.",montant_insuffisant:"Montant insuffisant.",devise_incorrecte:"Devise incorrecte.",deja_utilise:"Transaction déjà utilisée.",numero_incorrect:"Ce numéro ne correspond pas au paiement.",invalide:"Identifiant invalide.",expire:"Demande expirée.",trop_de_tentatives:"Trop de tentatives. Réessayez demain."};
 const q=s=>d.querySelector(s),say=m=>q("#ab-pm").textContent=m;
 const el=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
-async function envoyer(tout){
+async function envoyer(tout){if(window.atelierAbo)await atelierAbo();if(window.estPremium&&!estPremium())throw new Error("La synchronisation en ligne est réservée au Premium.");
  if(tout&&!adm())throw new Error("Connectez-vous d’abord à Atelier en administrateur.");
  let B=lire("atelier_biz",null);
  if(!B){await ensure();if(!tok)throw new Error("Connectez-vous à votre compte.");const [biz]=await api("/rest/v1/businesses?select=id&owner_id=eq."+claims().sub);if(!biz)throw new Error("Aucun commerce trouvé pour ce compte.");B=biz.id;ecrire("atelier_biz",B)}
@@ -3905,6 +3905,23 @@ const h=new URLSearchParams(location.hash.slice(1));if(h.get("type")=="recovery"
 <script>
 /* Accès discret : 5 touches rapides sur le titre ouvrent la page Super Admin (protégée par mot de passe et code) */
 (()=>{let n=0,t=0;document.getElementById("hn").addEventListener("click",()=>{const m=Date.now();n=m-t<800?n+1:1;t=m;if(n>=5){n=0;location.href="admin.html"}})})();
+</script>
+<script>
+/* ===== Répartition Gratuit / Premium (lecture seule de l'abonnement) ===== */
+(()=>{const U="https://qmrzvvrwltqdithmdybo.supabase.co",K="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM",IA_GRATUIT=3;
+const lire=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+window.estPremium=()=>{const s=lire("atelier_premium");return!!(s&&!s.suspended&&(s.lifetime||new Date(s.expires_at)>new Date()))};
+window.atelierAbo=async()=>{try{const t=window.atelierJeton&&await atelierJeton();if(!t)return;const r=await fetch(U+"/rest/v1/subscriptions?select=*",{headers:{apikey:K,Authorization:"Bearer "+t}});if(!r.ok)return;const avant=estPremium(),[x]=await r.json();ecrire("atelier_premium",x||null);if(!avant&&estPremium()&&window.atelierSync)atelierSync()}catch(e){}};
+setTimeout(atelierAbo,1000);setInterval(atelierAbo,300000);addEventListener("online",atelierAbo);
+/* exports des rapports */
+document.addEventListener("click",e=>{const b=e.target.closest('[data-x^="rap:"],[data-x^="old:"]');if(!b||estPremium())return;e.preventDefault();e.stopImmediatePropagation();toast("Export des rapports réservé au Premium. Touchez « Passer à Premium » en haut.")},true);
+/* assistant IA : quelques questions par jour en gratuit */
+const f0=window.fetch.bind(window);window.fetch=async(u,o)=>{if(!String(u).includes("/functions/v1/clever-endpoint")||estPremium())return f0(u,o);
+ await atelierAbo();if(estPremium())return f0(u,o);
+ const jour=new Date().toISOString().slice(0,10),c=lire("atelier_ia"),n=c&&c.j==jour?c.n:0;
+ if(n>=IA_GRATUIT)return new Response(JSON.stringify({error:"Limite gratuite atteinte ("+IA_GRATUIT+" questions par jour). Passez à Premium pour continuer."}),{status:429,headers:{"Content-Type":"application/json"}});
+ const r=await f0(u,o);if(r.ok)ecrire("atelier_ia",{j:jour,n:n+1});return r};
+})();
 </script>
 </body>
 </html>
