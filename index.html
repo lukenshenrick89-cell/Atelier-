@@ -289,9 +289,15 @@ body:not(.lockscr) header #cur,body:not(.lockscr) header #lng{display:none}
 body.lockscr header #lng{margin-left:auto!important}
 .pmp select.pmsel{margin:0 0 0 auto;width:130px;min-height:38px;padding:4px 8px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 </style>
+<style>/* Point d’état sur le logo AGC */
+header h1#hn{position:relative}
+#dot{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:#16A34A;border:2px solid #fff}
+#dot.off{background:#DC2626}
+header #net{display:none!important}
+</style>
 </head>
 <body>
-<header><div id="pm"></div><h1 id="hn"><svg viewBox="0 0 64 44" width="54" height="37" role="img" aria-label="AGC, Atelier de gestion commerciale"><rect width="64" height="44" rx="11" fill="#fff"/><text x="32" y="28" text-anchor="middle" font-family="Sora,system-ui,sans-serif" font-weight="800" font-size="21" style="fill:#0A5C56;-webkit-text-fill-color:#0A5C56">AGC</text><rect x="14" y="34" width="36" height="4" rx="2" fill="#F5B700"/></svg></h1><div id="hs" class="muted sm"></div><span id="net" class="chip sm" style="margin-left:auto;margin-right:8px;min-height:0"></span><select id="cur" aria-label="Devise" style="width:auto;margin:0"><option>CDF</option><option>USD</option><option value="€">EURO</option><option>FCFA</option><option>UGX</option><option>TZS</option><option>ZAR</option></select><select id="lng" aria-label="Langue" style="width:auto;margin:0"><option value="ln">Lingala</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><div id="qn"></div></header>
+<header><div id="pm"></div><h1 id="hn"><svg viewBox="0 0 64 44" width="54" height="37" role="img" aria-label="AGC, Atelier de gestion commerciale"><rect width="64" height="44" rx="11" fill="#fff"/><text x="32" y="28" text-anchor="middle" font-family="Sora,system-ui,sans-serif" font-weight="800" font-size="21" style="fill:#0A5C56;-webkit-text-fill-color:#0A5C56">AGC</text><rect x="14" y="34" width="36" height="4" rx="2" fill="#F5B700"/></svg><span id="dot" role="img" aria-label="En ligne"></span></h1><div id="hs" class="muted sm"></div><span id="net" class="chip sm" style="margin-left:auto;margin-right:8px;min-height:0"></span><select id="cur" aria-label="Devise" style="width:auto;margin:0"><option>CDF</option><option>USD</option><option value="€">EURO</option><option>FCFA</option><option>UGX</option><option>TZS</option><option>ZAR</option></select><select id="lng" aria-label="Langue" style="width:auto;margin:0"><option value="ln">Lingala</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><div id="qn"></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast" role="status"></div>
@@ -502,7 +508,7 @@ async function seal(t){const k=await dkey();if(!k)return JSON.stringify({plain:t
 async function unseal(t){const o=JSON.parse(t);if(o.d&&!o.iv)return t;if(o.plain)return o.plain;const k=await dkey();return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(o.iv)},k,ub(o.d)))}
 let ptm,qw=0;const persist=()=>{clearTimeout(ptm);ptm=setTimeout(async()=>{try{localStorage.setItem("atelier_data",await seal(JSON.stringify(snap())));window.atelierSync&&window.atelierSync()}catch(e){if(!qw++)toast("Mémoire pleine : exportez une sauvegarde et réduisez les photos")}},300)};try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function pend(){const P=[];Object.entries(DS).forEach(([c,a])=>{if(c=="lg"||c=="dv")return;a.forEach(r=>{r.id??=uid();const k=c+":"+r.id,h=hs(r);if(SY.h[k]!==h)P.push({c,r,k,h})})});return P}
-function net(){const e=g("net");if(!e)return;const n=pv.su?pend().length:0,on=navigator.onLine;e.textContent=(on?"● En ligne":"○ Hors ligne")+(n?" · "+n+" à synchroniser":"");e.style.color=on?"var(--gain)":"var(--loss)"}
+function net(){const e=g("net");if(!e)return;const n=pv.su?pend().length:0,on=navigator.onLine;e.textContent=(on?"● En ligne":"○ Hors ligne")+(n?" · "+n+" à synchroniser":"");e.style.color=on?"var(--gain)":"var(--loss)";const p=g("dot");if(p){p.className=on?"":"off";p.setAttribute("aria-label",on?"En ligne":"Hors ligne")}}
 async function sync(){if(!navigator.onLine)return toast("Pas de connexion : les données restent sur l’appareil");if(!pv.su)return toast("Indiquez l’adresse du serveur de synchronisation");const P=pend();try{const r=await fetch(pv.su,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device:"d1",co:pv.co||"",since:SY.last||0,ops:P.map(x=>({key:x.k,c:x.c,r:x.r}))})});if(!r.ok)throw 0;const j=await r.json();P.forEach(x=>SY.h[x.k]=x.h);(j.ops||[]).forEach(o=>{const a=DS[o.c];if(!a||o.c=="lg"||o.c=="dv"||!o.r||o.r.id==null)return;const i=a.findIndex(x=>x.id==o.r.id);i<0?a.push(o.r):a[i]=o.r;SY.h[o.c+":"+o.r.id]=hs(o.r)});SY.u=pv.su;SY.last=j.now||Date.now();svsy();LOGP("Synchronisation : "+P.length+" envoyé(s)");toast("Synchronisé")}catch(e){toast("Échec de la synchronisation, nouvel essai plus tard")}render()}
 addEventListener("online",()=>{net();if(pv.su)sync()});addEventListener("offline",net);
 let lang="fr";try{lang=localStorage.getItem("atelier_lang")||"fr"}catch(e){}
@@ -3287,7 +3293,7 @@ const d=document.createElement("dialog");d.style.cssText="width:min(92vw,380px);
 const b=document.createElement("button");b.type="button";b.textContent="★ Premium";b.style.cssText="display:block;margin:10px auto 0;min-height:44px;padding:8px 24px;border:0;border-radius:22px;background:#e0a93b;color:#06302d;font:700 16px inherit;cursor:pointer";
 document.querySelector("header").append(b);document.body.append(d);
 const badge=s=>{const on=!!s&&!s.suspended&&(s.lifetime||new Date(s.expires_at)>new Date());
- b.textContent=on?(s.lifetime?"★ Premium à vie":"★ Premium actif jusqu’au "+new Date(s.expires_at).toLocaleDateString("fr-FR")):"Mode gratuit · Passer à Premium";
+ b.textContent=on?"★ Mode premium":"Mode gratuit";
  b.style.background=on?"#e0a93b":"#fff"};
 try{badge(JSON.parse(localStorage.getItem("atelier_premium")))}catch(e){badge(null)}
 const css=document.createElement("style");css.textContent="#ab-pc input,#ab-pc select,#ab-pc button{display:block;width:100%;box-sizing:border-box;margin:8px 0;min-height:44px}#ab-px{min-height:44px}.ab-box{background:#e6f3f8;color:#0b3b4a;border-radius:12px;padding:12px}.ab-box ol{padding-left:18px;margin:8px 0 0}#ab-pc label{display:block;font-weight:700}#ab-pc .ab-go{background:#e0a93b;color:#06302d;border:0;border-radius:24px;font-weight:700}";document.head.append(css);
@@ -3333,7 +3339,7 @@ const envoi=async()=>{const q=z("q").value.trim();if(!q||z("s").disabled)return;
 z("n").onclick=neuf;z("h").onclick=historique;z("f").onclick=()=>ia.close();z("s").onclick=envoi;
 g("aifab").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();if(!z("l").childElementCount||(tok&&!conv))neuf();ia.showModal()},true);
 async function show(){
- d.innerHTML='<button type="button" id="ab-px" aria-label="Fermer" style="display:block;margin-left:auto;width:44px;border:0;background:none;color:#d32f2f;font-size:26px;font-weight:700;cursor:pointer">✕</button><h3>Atelier Premium</h3><div id="ab-pc"></div><p id="ab-pm" role="status"></p>';
+ d.innerHTML='<button type="button" id="ab-px" aria-label="Fermer" style="display:block;margin-left:auto;width:44px;border:0;background:none;color:#d32f2f;font-size:26px;font-weight:700;cursor:pointer">✕</button><h3>Mode premium</h3><div id="ab-pc"></div><p id="ab-pm" role="status"></p>';
  q("#ab-px").onclick=()=>d.close();if(!d.open)d.showModal();
  const c=q("#ab-pc");
  try{await ensure()}catch(e){}
@@ -3389,7 +3395,7 @@ b.onclick=show;
 window.atelierInscrire=async(email,password)=>{
  try{const j=await api("/auth/v1/signup",{email,password,data:parrain()});
   if(j.access_token){ecrire("atelier_biz",null);garder(j);toast("Compte en ligne créé.")}else toast("Vérifiez votre e-mail pour confirmer le compte en ligne.")}
- catch(e){toast("Compte en ligne non créé. Créez-le plus tard dans « Passer à Premium ».")}};
+ catch(e){toast("Compte en ligne non créé. Créez-le plus tard dans « Mode gratuit ».")}};
 window.atelierJeton=async()=>{try{await ensure()}catch(e){}return tok};
 window.atelierCloud=async from=>{await ensure();if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
  return{sales:await all("sales?select=items,total,currency,occurred_at"),expenses:await all("expenses?select=amount,currency,occurred_at")}};
@@ -3947,7 +3953,7 @@ window.estPremium=()=>{const s=lire("atelier_premium");return!!(s&&!s.suspended&
 window.atelierAbo=async()=>{try{const t=window.atelierJeton&&await atelierJeton();if(!t)return;const r=await fetch(U+"/rest/v1/subscriptions?select=*",{headers:{apikey:K,Authorization:"Bearer "+t}});if(!r.ok)return;const avant=estPremium(),[x]=await r.json();ecrire("atelier_premium",x||null);if(!avant&&estPremium()&&window.atelierSync)atelierSync()}catch(e){}};
 setTimeout(atelierAbo,1000);setInterval(atelierAbo,300000);addEventListener("online",atelierAbo);
 /* exports des rapports */
-document.addEventListener("click",e=>{const b=e.target.closest('[data-x^="rap:"],[data-x^="old:"]');if(!b||estPremium())return;e.preventDefault();e.stopImmediatePropagation();toast("Export des rapports réservé au Premium. Touchez « Passer à Premium » en haut.")},true);
+document.addEventListener("click",e=>{const b=e.target.closest('[data-x^="rap:"],[data-x^="old:"]');if(!b||estPremium())return;e.preventDefault();e.stopImmediatePropagation();toast("Export des rapports réservé au Premium. Touchez « Mode gratuit » en haut.")},true);
 /* assistant IA : quelques questions par jour en gratuit */
 const f0=window.fetch.bind(window);window.fetch=async(u,o)=>{if(!String(u).includes("/functions/v1/clever-endpoint")||estPremium())return f0(u,o);
  await atelierAbo();if(estPremium())return f0(u,o);
