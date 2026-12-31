@@ -269,9 +269,29 @@ body.lockscr #pm{display:none}
 @media (prefers-reduced-motion:reduce){.dn .arc.an{animation:none}}
 @media print{.dn{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
+<style>/* En-tête compact AGC */
+header{flex-wrap:wrap;justify-content:flex-start;gap:6px;padding:8px 10px}
+header h1#hn{flex:0 0 auto;order:1;padding:0;margin:0;line-height:0;background:none}
+header #cur{order:2;width:76px!important}header #lng{order:3;width:104px!important}
+header #cur,header #lng{min-height:38px;padding:4px 6px;font-size:14px}
+header #pm{order:4;position:relative;left:auto;top:auto;margin-left:auto}
+header .pmp{left:auto;right:0}
+#qn{order:5;flex-basis:100%;display:flex;gap:6px}
+#qn:empty{display:none}
+#qn button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;border:1px solid rgba(255,255,255,.38);border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+#qn button.on{background:#fff;color:#0A5C56;border-color:#fff}
+header #hs{order:6;flex:1;flex-basis:0;margin:0;text-align:left}
+header #net{order:7;margin:0 0 0 auto!important}
+header>button{order:8;flex:1;margin:0!important;min-height:34px!important;padding:4px 8px!important;font-size:12px;border-radius:17px!important}
+</style>
+<style>/* Devise et Langue uniquement dans Paramètres */
+body:not(.lockscr) header #cur,body:not(.lockscr) header #lng{display:none}
+body.lockscr header #lng{margin-left:auto!important}
+.pmp select.pmsel{margin:0 0 0 auto;width:130px;min-height:38px;padding:4px 8px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+</style>
 </head>
 <body>
-<header><div id="pm"></div><h1 id="hn">Atelier de gestion commerciale</h1><div id="hs" class="muted sm"></div><span id="net" class="chip sm" style="margin-left:auto;margin-right:8px;min-height:0"></span><select id="cur" aria-label="Devise" style="width:auto;margin:0"><option>CDF</option><option>USD</option><option value="€">EURO</option><option>FCFA</option><option>UGX</option><option>TZS</option><option>ZAR</option></select><select id="lng" aria-label="Langue" style="width:auto;margin:0"><option value="ln">Lingala</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></header>
+<header><div id="pm"></div><h1 id="hn"><svg viewBox="0 0 64 44" width="54" height="37" role="img" aria-label="AGC, Atelier de gestion commerciale"><rect width="64" height="44" rx="11" fill="#fff"/><text x="32" y="28" text-anchor="middle" font-family="Sora,system-ui,sans-serif" font-weight="800" font-size="21" style="fill:#0A5C56;-webkit-text-fill-color:#0A5C56">AGC</text><rect x="14" y="34" width="36" height="4" rx="2" fill="#F5B700"/></svg></h1><div id="hs" class="muted sm"></div><span id="net" class="chip sm" style="margin-left:auto;margin-right:8px;min-height:0"></span><select id="cur" aria-label="Devise" style="width:auto;margin:0"><option>CDF</option><option>USD</option><option value="€">EURO</option><option>FCFA</option><option>UGX</option><option>TZS</option><option>ZAR</option></select><select id="lng" aria-label="Langue" style="width:auto;margin:0"><option value="ln">Lingala</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><div id="qn"></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast" role="status"></div>
@@ -827,7 +847,7 @@ function trd(){pmr();const D=DI[lang]||null,R=D?(RXC[lang]=RXC[lang]===undefined
 while(n=w.nextNode()){const pt=n.parentNode.tagName;if(pt=="SCRIPT"||pt=="STYLE")continue;if(n._t===undefined||n.nodeValue!==n._t)n._o=n.nodeValue;const v=D?tx(n._o,D,R):n._o;if(v!==n.nodeValue)n.nodeValue=v;n._t=n.nodeValue}
 document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(e=>["placeholder","aria-label","title"].forEach(a=>{if(!e.hasAttribute(a))return;const k="_o"+a,c=e.getAttribute(a);if(e[k]===undefined||(e[k+"t"]!==c))e[k]=c;const v=D?tx(e[k],D,R):e[k];if(v!==c)e.setAttribute(a,v);e[k+"t"]=v}))}
 const V={home:["Accueil","📊",home],pos:["Vente","🛒",sellv],cash:["Caisse","💰",caisse],cl:["Clients","👥",clients],st:["Produits","📦",stock],inv:["Factures","🧾",bills],ai:["IA","🤖",aiv],sec:["Sécurité","🔒",secv]};
-function render(){const y=window.scrollY;document.body.classList.toggle("lockscr",!!lk);g("aifab").hidden=!!lk;if(lk){g("app").innerHTML=lockv();g("nav").innerHTML="";document.body.classList.remove("rp");trd();return}rs();persist();if(!adm()&&!UA.includes(view))view="pos";document.getElementById("app").innerHTML=V[view][2]();document.getElementById("nav").innerHTML=Object.entries(V).filter(([k])=>k!="ai"&&(adm()||UA.includes(k))).map(([k,v])=>`<button class="${k==view?"on":""}" data-a="go" data-i="${k}"><span>${v[1]}</span>${v[0]}</button>`).join("");g("hs").textContent=pv.co||"";document.body.classList.toggle("rp",view=="inv"||(view=="pos"&&!!rc));window.scrollTo(0,y);net();trd()}
+function render(){const y=window.scrollY;document.body.classList.toggle("lockscr",!!lk);g("aifab").hidden=!!lk;if(lk){g("app").innerHTML=lockv();g("nav").innerHTML="";g("qn").innerHTML="";document.body.classList.remove("rp");trd();return}rs();persist();if(!adm()&&!UA.includes(view))view="pos";document.getElementById("app").innerHTML=V[view][2]();const TOP=["pos","st","cl"],nb=a=>a.filter(([k])=>k!="ai"&&(adm()||UA.includes(k))).map(([k,v])=>`<button class="${k==view?"on":""}" data-a="go" data-i="${k}"><span>${v[1]}</span>${v[0]}</button>`).join("");g("qn").innerHTML=nb(TOP.map(k=>[k,V[k]]));g("nav").innerHTML=nb(Object.entries(V).filter(([k])=>!TOP.includes(k)));g("hs").textContent=pv.co||"";document.body.classList.toggle("rp",view=="inv"||(view=="pos"&&!!rc));window.scrollTo(0,y);net();trd()}
 const g=i=>document.getElementById(i);
 document.getElementById("cur").onchange=e=>{cur=e.target.value;render()};
 const LS=document.getElementById("lng");LS.value=lang;LS.onchange=e=>{lang=e.target.value;try{localStorage.setItem("atelier_lang",lang)}catch(x){}render()};
@@ -912,6 +932,10 @@ function pmf(){if(adm())return PMG;return PMG.map(([h,L])=>[h,L.filter(x=>UOK[x[
 let pmo=false,pma=false;
 function pmr(){const el=g("pm");if(!el)return;const D=DI[lang]||{},t=x=>D[x]||x,G=pmf();let n=0;PMC=G.flatMap(x=>x[1]).flatMap(x=>x[3]||[x]);
 el.innerHTML=`<button type="button" class="pmb" data-pm="t" aria-haspopup="true" aria-expanded="${pmo}" aria-controls="pmp" aria-label="${esc(t("Paramètres"))}" title="${esc(t("Paramètres"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div class="pmp" id="pmp" role="group" aria-label="${esc(t("Paramètres"))}" ${pmo?"":"hidden"}>${G.map(([h,L])=>`<div class="pmh">${esc(t(h))}</div>${L.map(x=>x[3]?`<button type="button" class="pmi pmx" data-pm="a" aria-expanded="${pma}" aria-controls="pmsub"><span aria-hidden="true">${x[0]}</span><b>${esc(t(x[1]))}</b><i class="pmc${pma?" up":""}" aria-hidden="true">▾</i></button><div class="pmsub" id="pmsub" ${pma?"":"hidden"}>${x[3].map(y=>`<button type="button" class="pmi" data-pm="${n++}"><span aria-hidden="true">${y[0]}</span>${esc(t(y[1]))}</button>`).join("")}</div>`:`<button type="button" class="pmi" data-pm="${n++}"><span aria-hidden="true">${x[0]}</span>${esc(t(x[1]))}</button>`).join("")}`).join("")}</div>`;
+el.querySelectorAll("[data-pm]").forEach(b=>{const x=PMC[+b.dataset.pm];const q=x&&x[2]&&x[2].s;if(q!="#cur"&&q!="#lng")return;
+const src=document.querySelector(q),l=document.createElement("label");l.className="pmi";l.innerHTML=b.innerHTML;
+const c=src.cloneNode(true);c.removeAttribute("id");c.removeAttribute("style");c.className="pmsel";c.value=src.value;
+c.onchange=()=>{src.value=c.value;pmo=false;src.dispatchEvent(new Event("change",{bubbles:true}));pmr()};l.appendChild(c);b.replaceWith(l)});
 document.querySelector("header").classList.toggle("pmo",pmo)}
 function pmgo(x){pmo=false;if(x.v&&x.v!=view){view=x.v;render()}else pmr();
 setTimeout(()=>{const el=x.s?document.querySelector(x.s):document.querySelectorAll("#app .card")[x.c];if(!el)return;
