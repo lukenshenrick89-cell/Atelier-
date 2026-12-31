@@ -295,6 +295,12 @@ header h1#hn{position:relative}
 #dot.off{background:#DC2626}
 header #net{display:none!important}
 </style>
+<style>/* Mode gratuit à côté d’AGC, invitation en icône */
+header>#bpm{order:2;flex:0 1 auto;background:none!important;color:#fff!important;border:0!important;font-size:14px!important;margin-left:6px!important;padding:4px 6px!important}
+header>#binv{order:3;flex:none;width:38px;height:38px;min-height:38px!important;margin:0 0 0 auto!important;padding:0!important;display:grid!important;place-items:center;border-radius:12px!important;background:var(--soft)!important;color:var(--brand)!important}
+header #pm{margin-left:0}
+body.lockscr header>#bpm{margin-left:0!important}
+</style>
 </head>
 <body>
 <header><div id="pm"></div><h1 id="hn"><svg viewBox="0 0 64 44" width="54" height="37" role="img" aria-label="AGC, Atelier de gestion commerciale"><rect width="64" height="44" rx="11" fill="#fff"/><text x="32" y="28" text-anchor="middle" font-family="Sora,system-ui,sans-serif" font-weight="800" font-size="21" style="fill:#0A5C56;-webkit-text-fill-color:#0A5C56">AGC</text><rect x="14" y="34" width="36" height="4" rx="2" fill="#F5B700"/></svg><span id="dot" role="img" aria-label="En ligne"></span></h1><div id="hs" class="muted sm"></div><span id="net" class="chip sm" style="margin-left:auto;margin-right:8px;min-height:0"></span><select id="cur" aria-label="Devise" style="width:auto;margin:0"><option>CDF</option><option>USD</option><option value="€">EURO</option><option>FCFA</option><option>UGX</option><option>TZS</option><option>ZAR</option></select><select id="lng" aria-label="Langue" style="width:auto;margin:0"><option value="ln">Lingala</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select><div id="qn"></div></header>
@@ -3291,7 +3297,7 @@ window.atelierDel=(k,id)=>{if(id>1e12){ecrire("atelier_del",[...lire("atelier_de
 window.addEventListener("online",synchro);setInterval(synchro,30000);setTimeout(synchro,1500);
 const d=document.createElement("dialog");d.style.cssText="width:min(92vw,380px);border-radius:12px;padding:18px";
 const b=document.createElement("button");b.type="button";b.textContent="★ Premium";b.style.cssText="display:block;margin:10px auto 0;min-height:44px;padding:8px 24px;border:0;border-radius:22px;background:#e0a93b;color:#06302d;font:700 16px inherit;cursor:pointer";
-document.querySelector("header").append(b);document.body.append(d);
+b.id="bpm";document.querySelector("header").append(b);document.body.append(d);
 const badge=s=>{const on=!!s&&!s.suspended&&(s.lifetime||new Date(s.expires_at)>new Date());
  b.textContent=on?"★ Mode premium":"Mode gratuit";
  b.style.background=on?"#e0a93b":"#fff"};
@@ -3399,7 +3405,7 @@ window.atelierInscrire=async(email,password)=>{
 window.atelierJeton=async()=>{try{await ensure()}catch(e){}return tok};
 window.atelierCloud=async from=>{await ensure();if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
  return{sales:await all("sales?select=items,total,currency,occurred_at"),expenses:await all("expenses?select=amount,currency,occurred_at")}};
-const iv=document.createElement("button");iv.type="button";iv.textContent="Inviter un ami";iv.style.cssText=b.style.cssText+";background:#fff";
+const iv=document.createElement("button");iv.type="button";iv.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>';iv.id="binv";iv.title="Inviter un ami";iv.setAttribute("aria-label","Inviter un ami");iv.style.cssText=b.style.cssText+";background:#fff";
 document.querySelector("header").append(iv);
 iv.onclick=async()=>{
  if(!/^https?:$/.test(location.protocol))return alert("Pour inviter, l’application doit d’abord être mise en ligne. Ouvrez-la ensuite depuis son lien https.");
