@@ -470,7 +470,7 @@ if(a=="pc"){const n=g("pnew").value;if(!/^\d{4}$/.test(n))return toast("Le nouve
 if(a=="rp"){if(wait())return toast("Trop d’essais. Patientez "+wait()+" s");if(!AU){lm="new";toast("Aucun compte sur cet appareil. Créez-en un.");return render()}const e=(g("fu").value||"").trim().toLowerCase(),q=g("fq").value,n1=g("fn1").value,n2=g("fn2").value;if(!e||!q||!n1)return toast("Remplissez tous les champs");if(n1.length<8)return toast("Le nouveau mot de passe doit avoir 8 caractères minimum");if(n1!=n2)return toast("Les deux mots de passe ne sont pas identiques");if(e!=AU.u||await H(q)!=AU.pin){fail();LOGP("Réinitialisation refusée");return toast("Adresse Gmail ou code PIN incorrect")}okfl();AU.h=await H(n1);svau();lm="login";LOGP("Mot de passe réinitialisé");toast("Mot de passe modifié. Connectez-vous.");return render()}
 if(a=="cpw"){if(wait())return toast("Trop d’essais. Patientez "+wait()+" s");const f1=pv.pwf?g("pwpin").value:g("pwcur").value,n=g("pwnew").value;if(!f1)return toast(pv.pwf?"Entrez votre code PIN":"Entrez le mot de passe actuel");if(n.length<8)return toast("Le nouveau mot de passe doit avoir 8 caractères minimum");if(await H(f1)!=(pv.pwf?ME.pin:ME.h)){fail();return toast(pv.pwf?"Code PIN incorrect":"Mot de passe actuel incorrect")}okfl();ME.h=await H(n);svau();LOGP("Mot de passe modifié");pv.pwf=0;toast("Mot de passe modifié");return render()}
 if(a=="mk"&&AU){if(wait())return toast("Trop d’essais. Patientez "+wait()+" s");const n=g("ln").value;if(!/^[a-z0-9._+-]+@(gmail|googlemail)\.com$/.test(u))return toast("Entrez une adresse Gmail valide (exemple@gmail.com)");if(p.length<8||!/^\d{4}$/.test(n))return toast("Mot de passe (8 caractères) et code PIN à 4 chiffres requis");AU.users=AU.users||[];if(u==AU.u||AU.users.some(y=>y.u==u))return toast("Cet identifiant existe déjà");if(await H(g("lo").value)!=AU.pin){fail();LOGP("Inscription refusée");return toast("Code PIN du propriétaire incorrect")}okfl();AU.users.push({u,h:await H(p),pin:await H(n)});svau();lm="login";LOGP("Utilisateur ajouté : "+u);toast("Compte créé. Connectez-vous.");return render()}
-if(a=="mk"){const n=g("ln").value;if(!/^[a-z0-9._+-]+@(gmail|googlemail)\.com$/.test(u))return toast("Entrez une adresse Gmail valide (exemple@gmail.com)");if(p.length<8||!/^\d{4}$/.test(n))return toast("Identifiant, mot de passe (8 caractères) et code PIN à 4 chiffres requis");AU={v:2,u,h:await H(p),pin:await H(n),users:[]};svau();ME=AU;ROLE="admin";lk=false;LOGP("Compte créé")}
+if(a=="mk"){const n=g("ln").value;if(!/^[a-z0-9._+-]+@(gmail|googlemail)\.com$/.test(u))return toast("Entrez une adresse Gmail valide (exemple@gmail.com)");if(p.length<8||!/^\d{4}$/.test(n))return toast("Identifiant, mot de passe (8 caractères) et code PIN à 4 chiffres requis");AU={v:2,u,h:await H(p),pin:await H(n),users:[]};svau();ME=AU;ROLE="admin";lk=false;LOGP("Compte créé");window.atelierInscrire&&atelierInscrire(u,p)}
 else if(!d1.ok)return toast("Cet appareil a été déconnecté");
 else if(a=="li"){if(wait())return toast("Trop d’essais. Patientez "+wait()+" s");if(!AU){lm="new";toast("Aucun compte sur cet appareil. Créez-en un.");return render()}let ac=null,rl=null;if(u==AU.u&&await H(p)==AU.h){ac=AU;rl="admin"}else{const x=(AU.users||[]).find(y=>y.u==u);if(x&&await H(p)==x.h){ac=x;rl="user"}}if(!ac){fail();LOGP("Connexion refusée");return toast("Identifiant ou mot de passe incorrect")}okfl();ME=ac;ROLE=rl;if(rl=="user"&&!UA.includes(view))view="pos";lk=false;LOGP("Connexion"+(rl=="user"?" · utilisateur "+u:""))}
 else{if(!ME){lm="login";return render()}if(wait())return toast("Trop d’essais. Patientez "+wait()+" s");if(await H(g("lq").value)!=ME.pin){fail();LOGP("Code PIN refusé");return toast("Code PIN incorrect")}okfl();lk=false;LOGP("Déverrouillage")}
@@ -483,7 +483,7 @@ const hd=(t,sb)=>`<div class="auth-brand"><div class="auth-logo">${LOGO}</div><h
 const mail=(id,ph)=>`<input id="${id}" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="${ph}">`;
 let b;
 if(m=="new"&&AU)b=hd("Créer un compte utilisateur","Le propriétaire doit autoriser ce compte avec son code PIN.")+mail("lu","Adresse Gmail de l’utilisateur")+PW('id="lp" autocomplete="new-password"',"Mot de passe (8 caractères minimum)")+PW('id="ln" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN de l’utilisateur (4 chiffres)")+PW('id="lo" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN du propriétaire")+'<button class="btn" data-a="mk" style="width:100%">Créer le compte</button><div style="text-align:center;margin-top:8px"><button class="auth-link" data-a="gl">Retour à la connexion</button></div>';
-else if(m=="new")b=hd("Créer votre compte","Créez le compte du propriétaire.")+mail("lu","Adresse Gmail (exemple@gmail.com)")+PW('id="lp" autocomplete="new-password"',"Mot de passe (8 caractères minimum)")+PW('id="ln" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN à 4 chiffres")+'<button class="btn" data-a="mk" style="width:100%">Créer le compte</button><div class="auth-sep">ou</div><p class="muted sm" style="margin:0 0 8px;text-align:center">Vous avez déjà un compte ?</p><button class="btn alt" data-a="gl" style="width:100%">Se connecter</button>';
+else if(m=="new")b=hd("Créer votre compte","Créez le compte du propriétaire.")+mail("lu","Adresse Gmail (exemple@gmail.com)")+PW('id="lp" autocomplete="new-password"',"Mot de passe (8 caractères minimum)")+PW('id="ln" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN à 4 chiffres")+'<button class="btn" data-a="mk" style="width:100%">Créer le compte</button><p class="muted sm" style="text-align:center">Avec internet, un compte en ligne est aussi créé avec cet e-mail et ce mot de passe.</p><div class="auth-sep">ou</div><p class="muted sm" style="margin:0 0 8px;text-align:center">Vous avez déjà un compte ?</p><button class="btn alt" data-a="gl" style="width:100%">Se connecter</button>';
 else if(m=="pin")b=hd("Application verrouillée","Entrez votre code PIN pour continuer.")+PW('id="lq" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN")+'<button class="btn" data-a="up" style="width:100%">Déverrouiller</button><div style="text-align:center;margin-top:8px"><button class="auth-link" data-a="out">Changer d’utilisateur</button></div>';
 else if(m=="fg")b=hd("Mot de passe oublié","Confirmez votre identité avec votre code PIN, puis choisissez un nouveau mot de passe.")+mail("fu","Adresse Gmail du compte")+PW('id="fq" inputmode="numeric" maxlength="4" autocomplete="off"',"Code PIN à 4 chiffres")+PW('id="fn1" autocomplete="new-password"',"Nouveau mot de passe (8 min.)")+PW('id="fn2" autocomplete="new-password"',"Confirmer le nouveau mot de passe")+'<p class="auth-note">Sans serveur, la réinitialisation se fait avec le code PIN enregistré sur cet appareil.</p><button class="btn" data-a="rp" style="width:100%">Réinitialiser le mot de passe</button><div style="text-align:center;margin-top:8px"><button class="auth-link" data-a="gl">Retour à la connexion</button></div>';
 else b=hd("Connexion","Accédez à votre commerce avec vos identifiants.")+mail("lu","Adresse Gmail")+PW('id="lp" autocomplete="current-password"',"Mot de passe")+'<div class="auth-row"><button class="auth-link" data-a="gf">Mot de passe oublié ?</button></div><button class="btn" data-a="li" style="width:100%">Se connecter</button>'+'<div class="auth-sep">ou</div><p class="muted sm" style="margin:0 0 8px;text-align:center">Pas encore de compte ?</p><button class="btn alt" data-a="gn" style="width:100%">Créer un compte</button>';
@@ -3251,6 +3251,9 @@ var qrcode = function() {
 (()=>{
 const URL_="https://qmrzvvrwltqdithmdybo.supabase.co",KEY="sb_publishable_qLtJQBRQzBfq5r0CLuhxkw_3wr7nygM";
 let tok=null,plans=[];
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+try{const r=new URLSearchParams(location.search).get("ref");if(r&&UUID.test(r)&&!localStorage.getItem("atelier_ref"))localStorage.setItem("atelier_ref",r)}catch(e){}
+const parrain=()=>{try{const r=localStorage.getItem("atelier_ref");return r?{ref:r}:{}}catch(e){return{}}};
 const api=async(path,body)=>{
  const h={apikey:KEY,"Content-Type":"application/json"};
  if(tok)h.Authorization="Bearer "+tok;
@@ -3345,7 +3348,7 @@ async function show(){
    if(!/^\S+@\S+\.\S+$/.test(email))return say("Saisissez une adresse e-mail valide.");
    if(password.length<6)return say("Le mot de passe doit avoir au moins 6 caractères.");
    bl.disabled=bs.disabled=true;say(up?"Création du compte…":"Connexion…");
-   try{const j=await api(p,{email,password});
+   try{const j=await api(p,up?{email,password,data:parrain()}:{email,password});
     if(j.access_token){ecrire("atelier_biz",null);garder(j);window.atelierSync();return show()}
     say("Compte créé. Ouvrez l’e-mail de confirmation (voir les spams), puis touchez « Se connecter ». Si ce compte existait déjà, connectez-vous directement.")}
    catch(e){say(fr(e.message))}
@@ -3383,6 +3386,10 @@ async function show(){
  }catch(e){if(!tok){await show()}say(e.message)}
 }
 b.onclick=show;
+window.atelierInscrire=async(email,password)=>{
+ try{const j=await api("/auth/v1/signup",{email,password,data:parrain()});
+  if(j.access_token){ecrire("atelier_biz",null);garder(j);toast("Compte en ligne créé.")}else toast("Vérifiez votre e-mail pour confirmer le compte en ligne.")}
+ catch(e){toast("Compte en ligne non créé. Créez-le plus tard dans « Passer à Premium ».")}};
 window.atelierJeton=async()=>{try{await ensure()}catch(e){}return tok};
 window.atelierCloud=async from=>{await ensure();if(!tok)return null;const all=async q=>{let o=[];for(let n=0;;n+=1000){const r=await api("/rest/v1/"+q+"&deleted=is.false&occurred_at=gte."+new Date(from).toISOString()+"&order=occurred_at,id&limit=1000&offset="+n);o=o.concat(r);if(r.length<1000)return o}};
  return{sales:await all("sales?select=items,total,currency,occurred_at"),expenses:await all("expenses?select=amount,currency,occurred_at")}};
@@ -3390,7 +3397,9 @@ const iv=document.createElement("button");iv.type="button";iv.textContent="Invit
 document.querySelector("header").append(iv);
 iv.onclick=async()=>{
  if(!/^https?:$/.test(location.protocol))return alert("Pour inviter, l’application doit d’abord être mise en ligne. Ouvrez-la ensuite depuis son lien https.");
- const url=location.origin+location.pathname,text="Rejoignez-moi sur Atelier pour gérer votre commerce :";
+ try{await ensure()}catch(e){}
+ const id=tok&&claims().sub;if(!id){alert("Pour obtenir votre lien personnel, connectez-vous d’abord à votre compte en ligne.");return show()}
+ const url=location.origin+location.pathname+"?ref="+id,text="Rejoignez-moi sur Atelier pour gérer votre commerce :";
  try{if(navigator.share)return await navigator.share({title:"Atelier",text,url})}catch(e){if(e.name=="AbortError")return}
  window.open("https://wa.me/?text="+encodeURIComponent(text+" "+url),"_blank")};
 })();
