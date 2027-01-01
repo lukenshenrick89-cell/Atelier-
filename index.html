@@ -4040,5 +4040,42 @@ const avant=pmgo;pmgo=x=>{if(x&&x.ap){pmo=false;pmr();ouvrir(x.ap)}else avant(x)
 pmr();
 })();
 </script>
+<!-- Bannière d'installation -->
+<style>
+#inst{position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#0A5C56;color:#fff;font:14px/1.35 system-ui,sans-serif;box-shadow:0 2px 8px #0004}
+#inst[hidden]{display:none}
+#inst img{width:36px;height:36px;border-radius:8px}
+#inst span{flex:1}
+#inst button{border:0;border-radius:8px;min-height:40px;padding:0 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+#inst-ok{background:#fff;color:#0A5C56}
+#inst-x{background:none;color:#fff}
+@media print{#inst{display:none!important}}
+</style>
+<div id="inst" hidden><img src="logo-192.png" alt=""><span id="inst-t"></span><button id="inst-ok" type="button"></button><button id="inst-x" type="button" aria-label="Fermer">✕</button></div>
+<script>
+(()=>{
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+const T={fr:["Installez l’application Atelier","Installer","Dans Safari : touchez Partager, puis « Sur l’écran d’accueil ».","Ouvrez ce lien dans Chrome pour installer.","Ouvrez le menu ⋮ de Chrome, puis « Installer l’application »."],
+en:["Install the Atelier app","Install","In Safari: tap Share, then “Add to Home Screen”.","Open this link in Chrome to install.","Open Chrome’s ⋮ menu, then “Install app”."],
+sw:["Sakinisha programu ya Atelier","Sakinisha","Katika Safari: gusa Shiriki, kisha “Add to Home Screen”.","Fungua kiungo hiki katika Chrome ili kusakinisha.","Fungua menyu ⋮ ya Chrome, kisha “Install app”."],
+es:["Instala la aplicación Atelier","Instalar","En Safari: toca Compartir y luego “Añadir a pantalla de inicio”.","Abre este enlace en Chrome para instalar.","Abre el menú ⋮ de Chrome y elige “Instalar aplicación”."],
+ln:["Tya application Atelier na telefone","Tya","Na Safari: fina Partager, na nsima « Sur l’écran d’accueil ».","Fungola lien oyo na Chrome mpo na kotya yango.","Fungola menu ⋮ ya Chrome, na nsima « Installer l’application »."]};
+let l="fr";try{l=localStorage.getItem("atelier_lang")||"fr"}catch(e){}
+const t=T[l]||T.fr,$=i=>document.getElementById(i),box=$("inst"),ua=navigator.userAgent;
+let ev=null;
+const show=m=>{$("inst-t").textContent=m;box.hidden=false;document.body.style.paddingTop=box.offsetHeight+"px"};
+const hide=()=>{box.hidden=true;document.body.style.paddingTop=""};
+$("inst-ok").textContent=t[1];
+$("inst-x").onclick=hide;
+$("inst-ok").onclick=async()=>{if(!ev){show(t[4]);return}ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==="accepted")hide()};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;$("inst-ok").hidden=false;show(t[0])});
+addEventListener("appinstalled",hide);
+const no=m=>{$("inst-ok").hidden=true;show(m)};
+if(/FBAN|FBAV|Instagram|; wv\)/.test(ua))no(t[3]);
+else if(/iPhone|iPad|iPod/.test(ua))no(t[2]);
+else if(/[?&]ref=/.test(location.search))show(t[0]);
+})();
+</script>
 </body>
 </html>
